@@ -12,8 +12,17 @@ SCAN_INTERVAL = timedelta(hours=1)
 
 
 def setup_platform(hass, config, add_entities, discovery_info=None):
-    """设置传感器平台"""
-    sensors = [
+    """设置传感器平台。"""
+    add_entities(create_sensors(), True)
+
+
+async def async_setup_entry(hass, entry, async_add_entities):
+    """为界面创建的配置条目添加传感器。"""
+    async_add_entities(create_sensors(), True)
+
+
+def create_sensors():
+    return [
         LunarDateSensor(),
         LunarYearSensor(),
         LunarMonthSensor(),
@@ -23,7 +32,6 @@ def setup_platform(hass, config, add_entities, discovery_info=None):
         NextFestivalSensor(),
         FestivalCountdownSensor(),
     ]
-    add_entities(sensors, True)
 
 
 class LunarDateSensor(SensorEntity):

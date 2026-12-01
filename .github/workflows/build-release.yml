@@ -1,0 +1,88 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Load the integration with Home Assistant
+        run: |
+          python -m pip install 'homeassistant==2025.2.5' -r requirements.txt
+          python - <<'PYTHON'
+          import asyncio
+          from custom_components.lunar_calendar.config_flow import LunarCalendarConfigFlow
+          from custom_components.lunar_calendar.sensor import async_setup_entry
+
+          async def main():
+              assert LunarCalendarConfigFlow.VERSION == 1
+              entities = []
+              await async_setup_entry(None, None, lambda sensors, _: entities.extend(sensors))
+              assert len({entity.unique_id for entity in entities}) == 8
+              entities[0].update()
+              assert entities[0].state
+
+          asyncio.run(main())
+          PYTHON
+      - name: Package HACS integration
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          mkdir release
+          if [[ "$REF_TYPE" == tag && "$REF_NAME" != *-* ]]; then
+            version=$(python -c 'import json; print(json.load(open("custom_components/lunar_calendar/manifest.json"))["version"])')
+            test "$REF_NAME" = "v$version"
+          fi
+          (cd custom_components/lunar_calendar && zip -j ../../release/lunar_calendar.zip *.py manifest.json)
+          unzip -t release/lunar_calendar.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: release/*
+          if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: release-${{ github.ref }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          assets=(release/*)
+          test "${#assets[@]}" -gt 0
+          (cd release && sha256sum -- * > ../SHA256SUMS.txt)
+          options=(--verify-tag --generate-notes)
+          if [[ "$TAG" == *-* ]]; then
+            options+=(--prerelease)
+          fi
+          gh release create "$TAG" "${assets[@]}" SHA256SUMS.txt "${options[@]}"

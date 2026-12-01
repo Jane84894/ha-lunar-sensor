@@ -3,7 +3,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 import voluptuous as vol
 
-from .const import DOMAIN
+from . import DOMAIN
 
 
 class LunarCalendarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -26,15 +26,11 @@ class LunarCalendarConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     @callback
     def async_get_options_flow(config_entry):
         """获取选项流程"""
-        return LunarCalendarOptionsFlow(config_entry)
+        return LunarCalendarOptionsFlow()
 
 
 class LunarCalendarOptionsFlow(config_entries.OptionsFlow):
     """农历传感器选项流程"""
-    
-    def __init__(self, config_entry):
-        """初始化"""
-        self.config_entry = config_entry
     
     async def async_step_init(self, user_input=None):
         """管理选项"""

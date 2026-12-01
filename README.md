@@ -1,5 +1,9 @@
 # 农历传感器 (Lunar Calendar Sensor)
 
+[版本下载](https://github.com/Jane84894/ha-lunar-sensor/releases) · [自动构建](https://github.com/Jane84894/ha-lunar-sensor/actions)
+
+Releases 提供供 HACS 和手动安装使用的 `lunar_calendar.zip`。通过 HACS 的自定义存储库添加本项目，重启 Home Assistant，然后在“设备与服务”中添加“农历传感器”。Actions 会加载集成并检查传感器注册，正式发布标签应与集成清单版本一致。
+
 🌙 Home Assistant 农历传感器集成 - 显示农历日期、生肖、干支年、传统节日倒计时
 
 [![hacs][hacs-badge]][hacs-url]
@@ -48,8 +52,8 @@ ha core restart
 
 ### 方法 3: 下载 ZIP 安装
 
-1. 下载：https://github.com/Jane84894/ha-lunar-sensor/archive/refs/heads/main.zip
-2. 解压到 `/config/custom_components/lunar_calendar`
+1. 从 [Releases](https://github.com/Jane84894/ha-lunar-sensor/releases)下载 `lunar_calendar.zip`。
+2. 解压到 Home Assistant 配置目录的 `custom_components/lunar_calendar/`。
 3. 重启 Home Assistant
 
 ## 📊 提供的传感器
